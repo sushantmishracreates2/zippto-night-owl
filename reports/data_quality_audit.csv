@@ -1,0 +1,11 @@
+issue,before,after,action
+Exact duplicate rows,1133,0,Removed identical records
+Non-standard city names,102281,0,"Standardised city aliases, case and whitespace"
+UTC timestamps,102044,0,Converted UTC timestamps to IST
+Repeated IDs after exact deduplication,2569,0,Reconciled equivalent normalised transactions
+Test transactions,900,0,Excluded test transactions
+Invalid foreign key: customer_id,0,0,Referential integrity validation
+Invalid foreign key: store_id,0,0,Referential integrity validation
+Invalid foreign key: rider_id,0,0,Referential integrity validation
+Cancelled rows in delivered dataset,8661,0,Retained separately; excluded from delivered KPIs
+Refund rows counted as delivered orders,10005,0,Linked refunds to original delivered orders

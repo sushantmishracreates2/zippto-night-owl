@@ -1,0 +1,23 @@
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# IDE
+.idea/
+
+# Raw and generated data
+data/raw/
+data/processed/
+*.duckdb
+*.duckdb.wal
+
+# Credentials
+.env
+.streamlit/secrets.toml
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+# Created by venv; see https://docs.python.org/3/library/venv.html
+*
