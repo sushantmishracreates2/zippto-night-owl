@@ -1,0 +1,5 @@
+city,store_nights,zero_order_nights,avg_orders_per_night,profitable_nights,loss_making_nights,total_margin
+Gurugram,224,0,23.39,0,224,-265379.95
+Hyderabad,224,0,22.59,1,223,-263896.17
+Mumbai,224,0,40.06,42,182,-84421.58
+Bengaluru,224,0,44.96,98,126,-17815.72

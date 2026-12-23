@@ -1,0 +1,11 @@
+{
+    "night_enabled_stores": 16,
+    "total_store_nights": 896,
+    "zero_order_store_nights": 0,
+    "total_fixed_store_cost": 2060800.0,
+    "allocated_store_cost": 2060800.0,
+    "unallocated_store_cost": 0.0,
+    "total_night_orders": 29343,
+    "total_night_margin": -631513.43,
+    "night_margin_per_order": -21.52
+}
