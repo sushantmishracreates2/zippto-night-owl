@@ -1,0 +1,482 @@
+{
+    "project": "Zippto Night Owl Intelligence",
+    "analysis_start": "2026-08-03",
+    "analysis_end": "2026-11-22",
+    "launch_date": "2026-09-28",
+    "total_weeks": 16,
+    "post_launch_weeks": 8,
+    "night_definition": "00:00\u201304:00 IST",
+    "tables": {
+        "fact_orders": {
+            "rows": 316981,
+            "columns": 27,
+            "schema": [
+                {
+                    "column_name": "order_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "customer_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "store_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "rider_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "city",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "created_at",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "source_system",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "status",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "gmv",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "discount",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "delivery_fee",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "promo_code",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "promised_minutes",
+                    "column_type": "BIGINT"
+                },
+                {
+                    "column_name": "delivered_minutes",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "is_test",
+                    "column_type": "BOOLEAN"
+                },
+                {
+                    "column_name": "created_at_ist",
+                    "column_type": "TIMESTAMP_NS"
+                },
+                {
+                    "column_name": "refund_amount",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "net_gmv",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "order_date",
+                    "column_type": "TIMESTAMP_NS"
+                },
+                {
+                    "column_name": "order_hour",
+                    "column_type": "INTEGER"
+                },
+                {
+                    "column_name": "is_night",
+                    "column_type": "BOOLEAN"
+                },
+                {
+                    "column_name": "hour_band",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "is_post_launch",
+                    "column_type": "BOOLEAN"
+                },
+                {
+                    "column_name": "week_number",
+                    "column_type": "BIGINT"
+                },
+                {
+                    "column_name": "is_on_time",
+                    "column_type": "BOOLEAN"
+                },
+                {
+                    "column_name": "experiment_group",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "night_enabled",
+                    "column_type": "BOOLEAN"
+                }
+            ]
+        },
+        "fact_refunds": {
+            "rows": 10005,
+            "columns": 18,
+            "schema": [
+                {
+                    "column_name": "order_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "customer_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "store_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "rider_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "city",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "created_at",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "source_system",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "status",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "gmv",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "discount",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "delivery_fee",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "promo_code",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "promised_minutes",
+                    "column_type": "BIGINT"
+                },
+                {
+                    "column_name": "delivered_minutes",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "is_test",
+                    "column_type": "BOOLEAN"
+                },
+                {
+                    "column_name": "created_at_ist",
+                    "column_type": "TIMESTAMP_NS"
+                },
+                {
+                    "column_name": "original_order_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "refund_amount",
+                    "column_type": "DOUBLE"
+                }
+            ]
+        },
+        "fact_cancelled": {
+            "rows": 8661,
+            "columns": 16,
+            "schema": [
+                {
+                    "column_name": "order_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "customer_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "store_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "rider_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "city",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "created_at",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "source_system",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "status",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "gmv",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "discount",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "delivery_fee",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "promo_code",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "promised_minutes",
+                    "column_type": "BIGINT"
+                },
+                {
+                    "column_name": "delivered_minutes",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "is_test",
+                    "column_type": "BOOLEAN"
+                },
+                {
+                    "column_name": "created_at_ist",
+                    "column_type": "TIMESTAMP_NS"
+                }
+            ]
+        },
+        "dim_customers": {
+            "rows": 42000,
+            "columns": 3,
+            "schema": [
+                {
+                    "column_name": "customer_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "city",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "signup_date",
+                    "column_type": "TIMESTAMP"
+                }
+            ]
+        },
+        "dim_stores": {
+            "rows": 28,
+            "columns": 3,
+            "schema": [
+                {
+                    "column_name": "store_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "city",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "night_enabled",
+                    "column_type": "BOOLEAN"
+                }
+            ]
+        },
+        "dim_riders": {
+            "rows": 240,
+            "columns": 2,
+            "schema": [
+                {
+                    "column_name": "rider_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "city",
+                    "column_type": "VARCHAR"
+                }
+            ]
+        },
+        "dim_experiment": {
+            "rows": 42000,
+            "columns": 3,
+            "schema": [
+                {
+                    "column_name": "customer_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "experiment_group",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "assigned_at",
+                    "column_type": "TIMESTAMP"
+                }
+            ]
+        },
+        "dim_rider_cost": {
+            "rows": 24,
+            "columns": 2,
+            "schema": [
+                {
+                    "column_name": "hour",
+                    "column_type": "BIGINT"
+                },
+                {
+                    "column_name": "rider_cost_per_order",
+                    "column_type": "DOUBLE"
+                }
+            ]
+        },
+        "dim_cost_config": {
+            "rows": 1,
+            "columns": 3,
+            "schema": [
+                {
+                    "column_name": "gross_margin_on_goods",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "packaging_cost_per_order",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "night_store_cost_per_store_per_night_inr",
+                    "column_type": "DOUBLE"
+                }
+            ]
+        },
+        "fact_store_nights": {
+            "rows": 896,
+            "columns": 14,
+            "schema": [
+                {
+                    "column_name": "store_id",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "city",
+                    "column_type": "VARCHAR"
+                },
+                {
+                    "column_name": "night_date",
+                    "column_type": "DATE"
+                },
+                {
+                    "column_name": "night_orders",
+                    "column_type": "BIGINT"
+                },
+                {
+                    "column_name": "gross_gmv",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "refund_amount",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "net_gmv",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "net_revenue",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "rider_cost",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "packaging_cost",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "variable_margin",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "fixed_store_cost",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "fixed_cost_per_order",
+                    "column_type": "DOUBLE"
+                },
+                {
+                    "column_name": "contribution_margin",
+                    "column_type": "DOUBLE"
+                }
+            ]
+        }
+    },
+    "cleaning_summary": {
+        "raw_order_rows": 340249.0,
+        "raw_utc_rows": 102224.0,
+        "raw_test_rows": 917.0,
+        "raw_refund_rows": 10128.0,
+        "exact_duplicates_removed": 1133.0,
+        "normalised_duplicates_removed": 2569.0,
+        "total_duplicates_removed": 3702.0,
+        "test_rows_removed": 900.0,
+        "clean_delivered_orders": 316981.0,
+        "clean_refund_rows": 10005.0,
+        "clean_cancelled_rows": 8661.0,
+        "unexpected_night_orders": 0.0,
+        "missing_delivered_minutes": 0.0,
+        "total_refund_amount": 3374553.45
+    },
+    "cost_configuration": {
+        "gross_margin_on_goods": 0.22,
+        "packaging_cost_per_order": 7.0,
+        "night_store_cost_per_store_per_night_inr": 2300.0
+    },
+    "filters": {
+        "cities": [
+            "Bengaluru",
+            "Gurugram",
+            "Hyderabad",
+            "Mumbai"
+        ],
+        "hour_bands": [
+            "Day",
+            "Night"
+        ],
+        "weeks": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+        ],
+        "experiment_groups": [
+            "control",
+            "free_delivery"
+        ]
+    }
+}

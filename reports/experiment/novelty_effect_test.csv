@@ -1,0 +1,2 @@
+control_weekly_frequency_change,treatment_weekly_frequency_change,change_in_treatment_effect,ci_lower,ci_upper,p_value,significant
+0.0013276241507989665,-0.010593421177362783,-0.01192104532816175,-0.015926459522658167,-0.007915631133665332,5.46836017148237e-09,True

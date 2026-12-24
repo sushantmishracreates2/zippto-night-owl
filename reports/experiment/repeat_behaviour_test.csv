@@ -1,0 +1,2 @@
+control_repeat_users,treatment_repeat_users,control_repeat_rate_pct,treatment_repeat_rate_pct,difference_percentage_points,ci_lower,ci_upper,p_value,significant
+3685,4002,17.629891876375467,18.968622618257655,1.338730741882188,0.5992923030578109,2.078169180706565,0.0003888785278938343,True

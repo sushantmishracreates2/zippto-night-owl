@@ -1,0 +1,16 @@
+{
+    "assigned_customers": 42000,
+    "control_users": 20902,
+    "treatment_users": 21098,
+    "srm_p_value": 0.33887923920748797,
+    "city_balance_p_value": 0.49248947810412347,
+    "frequency_lift_pct": 14.854997818945147,
+    "frequency_lift_ci_lower": 10.180872973860374,
+    "frequency_lift_ci_upper": 20.05200711332741,
+    "estimated_incremental_orders": 2037.574681848628,
+    "estimated_incremental_variable_margin": -263247.9042148693,
+    "estimated_incremental_allocated_margin": -404470.92869247275,
+    "total_night_margin": -631513.4295999999,
+    "unallocated_store_cost": 0.0,
+    "bootstrap_iterations": 2000
+}

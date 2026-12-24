@@ -1,0 +1,9 @@
+city,hour_band,orders,original_margin,refund_margin_adjustment,adjusted_margin,adjusted_margin_per_order
+Bengaluru,Day,48679,4721095.36,112497.4,4608597.97,94.67
+Mumbai,Day,44353,4308567.26,102659.46,4205907.81,94.83
+Hyderabad,Day,25581,2484849.01,56972.56,2427876.44,94.91
+Gurugram,Day,25770,2515802.12,58702.79,2457099.34,95.35
+Hyderabad,Night,5061,-263896.17,12804.24,-276700.42,-54.67
+Gurugram,Night,5239,-265379.95,14841.95,-280221.9,-53.49
+Mumbai,Night,8973,-84421.58,26296.29,-110717.87,-12.34
+Bengaluru,Night,10070,-17815.72,29437.14,-47252.86,-4.69

@@ -1,0 +1,11 @@
+check,actual,expected,passed
+Total delivered orders,316981.0,316981.0,True
+Post-launch delivered orders,173726.0,173726.0,True
+Post-launch night orders,29343.0,29343.0,True
+Night contribution margin,-631513.4295999999,-631513.4296,True
+Night fixed operating costs,2060800.0,2060800.0,True
+Store-night records,896.0,896.0,True
+Daily metrics order coverage,316981.0,316981.0,True
+Night active customers,8968.0,8968.0,True
+Night repeat customers,7687.0,7687.0,True
+Night repeat rate,85.71587867975022,85.71587867975022,True
