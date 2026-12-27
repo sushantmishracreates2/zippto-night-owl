@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import streamlit as st
+from dashboard.presentation import compact_dataframe
 import plotly.express as px
 import plotly.graph_objects as go
 
@@ -644,15 +645,16 @@ def render_cost_structure(summary):
 
         )
 
-        st.dataframe(
+        with st.expander("Detailed cost allocation"):
+            compact_dataframe(
 
-            costs.round(2),
+                costs.round(2),
 
-            hide_index=True,
+                hide_index=True,
 
-            use_container_width=True
+                use_container_width=True
 
-        )
+            )
 
         if revenue > 0:
 
@@ -794,15 +796,16 @@ def render_day_night_comparison():
 
     )
 
-    st.dataframe(
+    with st.expander("Full day/night economics"):
+        compact_dataframe(
 
-        overall.round(2),
+            overall.round(2),
 
-        hide_index=True,
+            hide_index=True,
 
-        use_container_width=True
+            use_container_width=True
 
-    )
+        )
 
 
 # =========================================================
@@ -1091,15 +1094,16 @@ def render_regional_costs(df):
 
     )
 
-    st.dataframe(
+    with st.expander("Exact regional cost breakdown"):
+        compact_dataframe(
 
-        cities.round(2),
+            cities.round(2),
 
-        hide_index=True,
+            hide_index=True,
 
-        use_container_width=True
+            use_container_width=True
 
-    )
+        )
 
     st.download_button(
 
@@ -1577,15 +1581,16 @@ def render_break_even(data):
 
     })
 
-    st.dataframe(
+    with st.expander("Full scenario calculations"):
+        compact_dataframe(
 
-        scenario.round(2),
+            scenario.round(2),
 
-        hide_index=True,
+            hide_index=True,
 
-        use_container_width=True
+            use_container_width=True
 
-    )
+        )
 
     fig = go.Figure()
 
@@ -1869,167 +1874,100 @@ def render_recommendations(summary):
 # =========================================================
 
 def render(data):
-
-    st.title("Financial Diagnosis")
-
-    st.caption(
-
-        "Investigating the financial drivers of "
-        "night delivery losses and identifying "
-        "a potential path towards profitability."
-
-    )
-
-    filters = render_filters(
-
-        data["stores"]
-
-    )
-
-    df = filter_orders(
-
-        data["orders"],
-
-        filters
-
-    )
-
+    from dashboard.presentation import kpi_row, money, number, chart, insight, next_page, health_kpis, sign_colour
+    st.title("Unit economics")
+    st.caption("Follow revenue through variable expenses and allocated store costs. All primary financial metrics follow your filters.")
+    filters=render_filters(data["stores"])
+    df=filter_orders(data["orders"],filters)
     if df.empty:
-
-        st.warning(
-
-            "No orders match the selected filters."
-
-        )
-
+        st.info("No orders match the selected filters.")
         return
-
     try:
-
-        df = prepare_financial_data(df)
-
-    except KeyError as error:
-
-        st.error(str(error))
-
-        return
-
-    summary = financial_summary(df)
-
-    kpis = calculate_kpis(
-
-        data["orders"],
-
-        data["repeat"],
-
-        filters
-
-    )
-
-    # Financial reconciliation
-
-    expected_margin = (
-
-        summary["finance_revenue"]
-
-        - summary["finance_total_cost"]
-
-    )
-
-    if not np.isclose(
-
-        expected_margin,
-
-        summary["finance_margin"],
-
-        atol=0.05,
-
-        rtol=0
-
-    ):
-
-        st.error(
-
-            "Financial reconciliation failed. "
-            "Check the dashboard cost aggregates."
-
-        )
-
-        return
-
-    st.caption(
-
-        "Primary financial analysis follows the "
-        "selected filters. Full-operation benchmarks "
-        "and scenario assumptions are labelled separately."
-
-    )
-
-    st.divider()
-
-    render_kpis(kpis, summary)
-
-    st.divider()
-
-    render_waterfall(summary)
-
-    render_cost_structure(summary)
-
-    st.divider()
-
-    render_day_night_comparison()
-
-    st.divider()
-
-    render_hourly_performance(df)
-
-    st.divider()
-
-    render_regional_costs(df)
-
-    st.divider()
-
-    render_refund_sensitivity(summary)
-
-    st.divider()
-
-    render_break_even(data)
-
-    st.divider()
-
-    render_recommendations(summary)
-
-    st.divider()
-
-    st.subheader(
-        "Next investigative question"
-    )
-
-    st.write(
-
-        "The financial evidence supports the CFO's "
-        "concerns. We must now investigate whether "
-        "the delivery fee experiment generates "
-        "sufficient sustainable customer value "
-        "to justify its cost."
-
-    )
-
-    st.button(
-
-        "Continue to Growth & Experiment →",
-
-        type="primary",
-
-        on_click=navigate_to_growth
-
-    )
-
+        df=prepare_financial_data(df)
+    except KeyError as exc:
+        st.error(str(exc));return
+    summary=financial_summary(df)
+    kpis=calculate_kpis(data["orders"],data["repeat"],filters)
+    if not np.isclose(summary["finance_revenue"]-summary["finance_total_cost"],summary["finance_margin"],atol=.05,rtol=0):
+        st.error("Financial reconciliation failed. Check the dashboard cost aggregates.");return
+    n=summary["finance_orders"]
+    kpi_row([
+      ("Net revenue",money(summary["finance_revenue"]),"22% × (GMV − discount) + fee"),
+      ("Variable contribution",money(summary["finance_variable_margin"]),"Before fixed store costs",sign_colour(summary["finance_variable_margin"])),
+      ("Allocated store costs",money(summary["finance_store"]),"Selected cost allocation"),
+      ("Final contribution",money(summary["finance_margin"]),f"{money(summary['finance_margin']/n)} per order",sign_colour(summary["finance_margin"])),
+    ])
+    left,right=st.columns([1.55,1])
+    with left,st.container(border=True):
+        st.subheader("Margin bridge")
+        basis=st.radio("Margin bridge basis",["Total amount","Per order"],horizontal=True,key="finance_primary_basis")
+        divisor=n if basis=="Per order" else 1
+        amounts=[summary["finance_revenue"]/divisor,-summary["finance_rider"]/divisor,-summary["finance_packaging"]/divisor,0,-summary["finance_store"]/divisor,0]
+        labels=[money(summary["finance_revenue"]/divisor),money(-summary["finance_rider"]/divisor),money(-summary["finance_packaging"]/divisor),money(summary["finance_variable_margin"]/divisor),money(-summary["finance_store"]/divisor),money(summary["finance_margin"]/divisor)]
+        fig=go.Figure(go.Waterfall(x=["Net revenue","Rider","Packaging","Variable CM","Store","Final CM"],
+          measure=["absolute","relative","relative","total","relative","total"],y=amounts,text=labels,textposition="outside",
+          increasing={"marker":{"color":TEAL}},decreasing={"marker":{"color":RED}},totals={"marker":{"color":NAVY}},connector={"line":{"color":SLATE}}))
+        chart(fig,"finance_primary_bridge",300,showlegend=False,yaxis_title="INR/order" if basis=="Per order" else "INR",margin=dict(l=10,r=10,t=40,b=25))
+        st.caption(f"Gross GMV {money(summary['finance_gmv'])}; refunds {money(summary['finance_refunds'])}. Revenue uses supplied cost-sheet formula.")
+    with right,st.container(border=True):
+        st.subheader("Operating costs per order")
+        cost=pd.DataFrame({"Cost":["Store","Rider","Packaging"],"INR":[summary["finance_store"]/n,summary["finance_rider"]/n,summary["finance_packaging"]/n]})
+        fig=px.bar(cost,x="INR",y="Cost",orientation="h",text=cost.INR.map(money),color="Cost",
+                   color_discrete_map={"Store":RED,"Rider":SLATE,"Packaging":SLATE})
+        fig.update_traces(textposition="outside",cliponaxis=False)
+        chart(fig,"finance_primary_cost",300,showlegend=False,xaxis_title="₹ per order",yaxis_title=None,
+              xaxis=dict(range=[0,max(1,cost.INR.max()*1.28)]),margin=dict(l=14,r=32,t=28,b=12))
+        st.caption(f"Variable contribution/order: {money(summary['finance_variable_margin']/n)}.")
+    if summary["finance_margin"]<0 and summary["finance_variable_margin"]>0:
+        insight("Store costs erase positive variable contribution","The selected operations generate variable contribution, but not enough to recover their allocated fixed costs.","red")
+    elif summary["finance_margin"]>=0:
+        insight("Selected contribution is non-negative","This is contribution under the selected operational scope, not company-wide profitability.")
+    else:
+        insight("Variable economics are weak","The selected orders do not generate positive variable contribution before fixed store costs.","red")
+    left,right=st.columns(2)
+    with left,st.container(border=True):
+        st.subheader("Hourly economics")
+        hourly=financial_summary(df,"order_hour").sort_values("order_hour")
+        hourly["Hour"]=hourly.order_hour.map(lambda h:f"{int(h):02d}:00")
+        hour_basis=st.radio("Hourly view",["Margin per order","Total contribution"],horizontal=True,key="finance_hour_basis")
+        metric="margin_per_order" if hour_basis=="Margin per order" else "finance_margin"
+        hourly["Status"]=np.where(hourly[metric]<0,"Loss-making","Positive")
+        fig=px.bar(hourly,x="Hour",y=metric,color="Status",
+                   color_discrete_map={"Loss-making":RED,"Positive":TEAL},hover_data=["finance_orders","margin_per_order","finance_margin"])
+        chart(fig,"finance_primary_hour",270,yaxis_title="₹ per order" if metric=="margin_per_order" else "Contribution (₹)",xaxis_title="IST")
+        st.caption("Removing an hour does not automatically eliminate its allocated fixed cost.")
+    with right,st.container(border=True):
+        st.subheader("Store ledger and refund sensitivity")
+        ledger=data["store_nights"]
+        st.caption("Full network, all eight post-launch weeks (not affected by filters)")
+        kpi_row([("Store-nights",number(len(ledger)),"All enabled locations"),("Profitable nights",number(ledger.is_profitable.sum()),"Positive contribution")])
+        kpi_row([("Zero-order nights",number((ledger.night_orders==0).sum()),"Included in ledger"),("Fixed store costs",money(ledger.fixed_store_cost.sum()),"Full night ledger")])
+        st.caption("The complete ledger includes zero-order store-nights; the supplied dataset has none. Refund-adjusted contribution is a separate sensitivity, not the primary cost-sheet formula.")
+    tabs=st.tabs(["Financial audit","Day vs night","Regional costs","Sensitivity & break-even","Recommendations"])
+    with tabs[0]:
+        st.caption("Exact selected-scope reconciliation. The charts above already show the cost structure.")
+        if summary["finance_revenue"]>0:
+            insight("Cost recovery",f'Operating costs are {100*summary["finance_total_cost"]/summary["finance_revenue"]:.1f}% of net revenue. Above 100% means negative contribution.')
+        labels={"finance_orders":"Delivered orders","finance_gmv":"Gross GMV",
+                "finance_refunds":"Refunded GMV","finance_revenue":"Net revenue",
+                "finance_rider":"Rider costs","finance_packaging":"Packaging costs",
+                "finance_store":"Allocated store costs","finance_variable_margin":"Variable contribution",
+                "finance_total_cost":"Total operating costs","finance_margin":"Final contribution"}
+        reconciliation=pd.DataFrame([{"Metric":labels[k],"Total":v,"Per order":v/n if k!="finance_orders" else None} for k,v in summary.items()])
+        with st.expander("Selected KPIs and margin reconciliation"):
+            health_kpis(kpis)
+            compact_dataframe(reconciliation.round(2))
+        st.download_button("Download financial reconciliation",reconciliation.to_csv(index=False),file_name="zippto_financial_reconciliation.csv",mime="text/csv")
+    with tabs[1]:
+        render_day_night_comparison()
+    with tabs[2]:
+        render_regional_costs(df)
+    with tabs[3]:
+        render_refund_sensitivity(summary)
+        render_break_even(data)
+    with tabs[4]:
+        render_recommendations(summary)
+    next_page("Continue to Growth & Experiment →","Growth & Experiment")
 
 def navigate_to_growth():
-
-    st.session_state["navigation"] = (
-
-        "Growth & Experiment"
-
-    )
+    st.session_state["navigation"]="Growth & Experiment"

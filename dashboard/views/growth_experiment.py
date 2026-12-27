@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import streamlit as st
+from dashboard.presentation import compact_dataframe
 import plotly.express as px
 import plotly.graph_objects as go
 
@@ -70,7 +71,7 @@ def show_report(reports, name, title):
 
     with st.expander(title):
 
-        st.dataframe(
+        compact_dataframe(
             reports[name],
             hide_index=True,
             use_container_width=True
@@ -188,7 +189,7 @@ def render_experiment_design(summary):
 
             st.metric(
                 "Assigned customers",
-                f"{summary['control_customers']:,}"
+                f"{summary['control_users']:,}"
             )
 
             st.write("Standard night delivery fee: ₹25")
@@ -206,7 +207,7 @@ def render_experiment_design(summary):
 
             st.metric(
                 "Assigned customers",
-                f"{summary['treatment_customers']:,}"
+                f"{summary['treatment_users']:,}"
             )
 
             st.write("Night delivery fee: ₹0")
@@ -356,40 +357,18 @@ def render_outcomes(reports):
 
     summary = reports["summary"]
 
-    first = st.columns(3)
+    first = st.columns(2)
 
     first[0].metric(
-        "Night frequency lift",
-        f"{summary['frequency_lift_pct']:+.2f}%"
-    )
-
-    first[1].metric(
         "Estimated incremental orders",
         f"{summary['estimated_incremental_orders']:,.0f}"
     )
 
-    with first[2]:
+    with first[1]:
 
         financial_metric(
             "Estimated variable margin impact",
             summary["estimated_incremental_variable_margin"]
-        )
-
-    st.write(
-        "**95% confidence interval for frequency lift:** "
-        f"{summary['frequency_lift_ci_lower']:.2f}% "
-        "to "
-        f"{summary['frequency_lift_ci_upper']:.2f}%"
-    )
-
-    metrics = reports.get("group_metrics")
-
-    if metrics is not None:
-
-        st.dataframe(
-            metrics.round(4),
-            hide_index=True,
-            use_container_width=True
         )
 
     st.warning(
@@ -421,11 +400,10 @@ def render_statistical_evidence(reports):
         st.warning("Hypothesis test report unavailable.")
         return
 
-    st.dataframe(
-        tests,
-        hide_index=True,
-        use_container_width=True
-    )
+    with st.expander("Full hypothesis tests, confidence intervals and adjusted p-values"):
+        compact_dataframe(tests)
+        st.download_button("Download statistical evidence",tests.to_csv(index=False),
+                           file_name="zippto_hypothesis_tests.csv",mime="text/csv")
 
     metric_column = resolve_column(
         tests,
@@ -436,6 +414,7 @@ def render_statistical_evidence(reports):
 
     effect_column = resolve_column(
         tests,
+        "absolute_difference",
         "difference",
         "effect",
         "effect_size"
@@ -609,7 +588,7 @@ def render_novelty(reports):
 
         else:
 
-            st.dataframe(
+            compact_dataframe(
                 weekly,
                 hide_index=True
             )
@@ -646,11 +625,11 @@ def render_retention(reports):
 
     if repeat is not None:
 
-        st.dataframe(
-            repeat.round(4),
-            hide_index=True,
-            use_container_width=True
-        )
+        r=repeat.iloc[0]
+        st.markdown(f'**ITT repeat effect: {r.difference_percentage_points:+.2f} percentage points** '
+                    f'(95% CI {r.ci_lower:+.2f} to {r.ci_upper:+.2f} pp).')
+        with st.expander("Full repeat-behaviour test"):
+            compact_dataframe(repeat.round(4))
 
     retention = reports.get("customer_retention")
 
@@ -899,8 +878,8 @@ def render_incentive_simulator(data, summary):
         - treatment["packaging_cost"].sum()
     )
 
-    n_control = summary["control_customers"]
-    n_treatment = summary["treatment_customers"]
+    n_control = summary["control_users"]
+    n_treatment = summary["treatment_users"]
 
     counterfactual_orders = (
         control_orders / n_control * n_treatment
@@ -1137,18 +1116,14 @@ def render_recommendations():
 
     ])
 
-    st.dataframe(
-        recommendations,
-        hide_index=True,
-        use_container_width=True
-    )
-
-    st.download_button(
-        "Download growth strategy recommendations",
-        recommendations.to_csv(index=False),
-        file_name="zippto_growth_strategy.csv",
-        mime="text/csv"
-    )
+    with st.expander("Detailed Growth recommendations and success metrics"):
+        compact_dataframe(recommendations)
+        st.download_button(
+            "Download growth strategy recommendations",
+            recommendations.to_csv(index=False),
+            file_name="zippto_growth_strategy.csv",
+            mime="text/csv"
+        )
 
     st.info(
         "The Growth team's objective remains valid, "
@@ -1163,86 +1138,85 @@ def render_recommendations():
 # =========================================================
 
 def render(data):
-
-    st.title("Growth & Experiment")
-
-    st.caption(
-        "Investigating customer behaviour, incentive "
-        "effectiveness and sustainable growth opportunities."
-    )
-
-    render_filtered_kpis(data)
-
-    st.divider()
-
-    st.markdown("### Full-population experimental evidence")
-
-    st.caption(
-        "All assigned customers and all eight "
-        "experiment weeks. Operational filters "
-        "above do not modify these statistical results."
-    )
-
+    from dashboard.presentation import kpi_row, money, number, chart, insight, next_page, RED, TEAL, BLUE, health_kpis
+    st.title("Growth & experiment")
+    st.caption("Understand the causal effect of the fee waiver — not just correlations.")
     try:
-
-        reports = load_experiment_reports()
-
-    except (FileNotFoundError, ValueError) as error:
-
-        st.error(
-            f"Unable to load experiment reports: {error}"
-        )
-
-        return
-
-    summary = reports["summary"]
-
-    render_experiment_design(summary)
-
-    st.divider()
-    render_randomisation(reports)
-
-    st.divider()
-    render_outcomes(reports)
-
-    st.divider()
-    render_statistical_evidence(reports)
-
-    st.divider()
-    render_novelty(reports)
-
-    st.divider()
-    render_retention(reports)
-
-    st.divider()
-    render_daytime_impact(reports)
-
-    st.divider()
-    render_incentive_simulator(data, summary)
-
-    st.divider()
-    render_recommendations()
-
-    st.divider()
-
-    st.subheader("Next investigative question")
-
-    st.write(
-        "Having identified the financial and customer "
-        "behaviour challenges, we can now forecast "
-        "future demand and simulate alternative "
-        "operational strategies."
-    )
-
-    st.button(
-        "Continue to Strategy & Forecasting Lab →",
-        type="primary",
-        on_click=navigate_to_strategy
-    )
-
+        reports=load_experiment_reports()
+    except (FileNotFoundError,ValueError) as error:
+        st.error(f"Unable to load experiment reports: {error}");return
+    summary=reports["summary"]
+    groups=reports["group_metrics"].set_index("experiment_group")
+    weekly=reports["weekly_lift"].sort_values("experiment_week")
+    effect=groups.loc["free_delivery","variable_margin_per_user"]-groups.loc["control","variable_margin_per_user"]
+    st.caption("Full-population experiment · all 42,000 assigned users and eight launch weeks. Operational filters in the tab below do not alter these tests.")
+    kpi_row([
+      ("Assigned users",number(summary["assigned_customers"]),f'{summary["control_users"]:,} control · {summary["treatment_users"]:,} free'),
+      ("Night frequency lift",f'{summary["frequency_lift_pct"]:+.2f}%',f'95% CI {summary["frequency_lift_ci_lower"]:+.2f}% to {summary["frequency_lift_ci_upper"]:+.2f}%',TEAL),
+      ("Variable CM / user",money(effect),"Treatment minus control",RED),
+      ("Week 8 lift",f'{weekly.lift_pct.iloc[-1]:+.2f}%',f'Week 1: {weekly.lift_pct.iloc[0]:+.2f}%',RED)
+    ])
+    left,right=st.columns([1.4,1])
+    with left,st.container(border=True):
+        st.subheader("The promotion's novelty effect")
+        st.caption("Weekly treatment lift in night orders per assigned customer")
+        fig=px.line(weekly,x="experiment_week",y="lift_pct",markers=True,color_discrete_sequence=[TEAL])
+        fig.add_hline(y=0,line_dash="dot",line_color=BLUE)
+        chart(fig,"growth_primary_lift",280,xaxis_title="Launch week",yaxis_title="Frequency lift (%)")
+    with right,st.container(border=True):
+        st.subheader("Randomised experiment readout")
+        tests=reports["hypothesis_tests"].set_index("metric")
+        outcomes=[
+            ("Night conversion rate (%)","Conversion","pp"),
+            ("Night average order value","Basket value","₹"),
+            ("Day orders per assigned user","Daytime frequency","orders/user"),
+        ]
+        for metric,label,unit in outcomes:
+            row=tests.loc[metric]
+            effect=float(row.absolute_difference)
+            significant=str(row.significant_after_holm).lower() in ("true","1","1.0")
+            value=f"{effect:+.3f} {unit}" if unit=="orders/user" else f"{effect:+.2f} {unit}"
+            insight(label, f"{value} · {'Statistically significant' if significant else 'Not statistically significant'}",
+                    "teal" if significant and effect>0 else "amber")
+        st.caption(f'Randomisation checks: SRM p={summary["srm_p_value"]:.3f}; city balance p={summary["city_balance_p_value"]:.3f}. Full Holm-adjusted results are in Statistical evidence.')
+    left,right=st.columns(2)
+    with left,st.container(border=True):
+        st.subheader("Returning after the first night order")
+        retention=reports.get("customer_retention")
+        if retention is not None:
+            first=retention.loc[retention.cohort_week.eq(1)].sort_values("weeks_since_first_order")
+            fig=px.line(first,x="weeks_since_first_order",y="retention_rate_pct",color="experiment_group",markers=True,
+                        color_discrete_map={"control":BLUE,"free_delivery":TEAL})
+            chart(fig,"growth_primary_retention",250,xaxis_title="Weeks since first night order",yaxis_title="Retention (%)")
+            st.caption("Week 1 entrant cohort · within experiment, not post-subsidy retention.")
+    with right,st.container(border=True):
+        st.subheader("Growth is not yet durable")
+        repeat=reports.get("repeat_behaviour_test")
+        if repeat is not None and not repeat.empty:
+            r=repeat.iloc[0]
+            insight("Repeat signal",f'ITT repeat rate: {r.control_repeat_rate_pct:.2f}% control → {r.treatment_repeat_rate_pct:.2f}% free delivery.')
+        insight("Cost of engagement",f'Variable contribution/user changed from {money(groups.loc["control","variable_margin_per_user"])} to {money(groups.loc["free_delivery","variable_margin_per_user"])}.',"red")
+        insight("Uncertainty","Post-subsidy retention has not been observed; daytime spillover was not statistically significant.","amber")
+    operational, design, inference, retention, simulator=st.tabs(["Operational KPIs","Randomisation & outcomes","Statistical evidence","Retention & daytime","Incentive simulator"])
+    with operational:
+        filters=render_filters(data["stores"])
+        health_kpis(calculate_kpis(data["orders"],data["repeat"],filters))
+        st.caption("Only the operational KPIs above follow the filters. All causal results use the original assignment.")
+    with design:
+        render_experiment_design(summary)
+        render_randomisation(reports)
+        render_outcomes(reports)
+    with inference:
+        render_statistical_evidence(reports)
+        show_report(reports,"novelty_effect_test","Early versus late treatment effect test")
+        st.caption("The weekly novelty chart is above. The formal early-versus-late test assesses the decay in the treatment effect.")
+    with retention:
+        render_retention(reports)
+        render_daytime_impact(reports)
+    with simulator:
+        render_incentive_simulator(data,summary)
+        render_recommendations()
+    next_page("Continue to Strategy & Forecast →","Strategy & Forecasting Lab")
 
 def navigate_to_strategy():
-
-    st.session_state["navigation"] = (
-        "Strategy & Forecasting Lab"
-    )
+    st.session_state["navigation"]="Strategy & Forecasting Lab"

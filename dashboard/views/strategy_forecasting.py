@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import streamlit as st
+from dashboard.presentation import compact_dataframe
 import plotly.express as px
 import plotly.graph_objects as go
 
@@ -51,138 +52,13 @@ def load_forecasting_reports():
 # FORECAST VISUALISATION
 # =========================================================
 
-def render_forecast(reports):
+def render_forecast(reports, geography="All cities"):
 
-    st.subheader("Four-week demand forecast")
-
-    history = reports["historical_daily"].copy()
-    future = reports["daily_forecast"].copy()
-
-    history["date"] = pd.to_datetime(history["date"])
-    future["date"] = pd.to_datetime(future["date"])
-
-    city = st.selectbox(
-        "Forecast geography",
-        ["All cities"] + sorted(
-            future["city"].unique().tolist()
-        )
-    )
-
-    if city != "All cities":
-
-        history = history.loc[history["city"] == city]
-        future = future.loc[future["city"] == city]
-
-    orders = future["forecast_orders"].sum()
-
-    contribution = future[
-        "forecast_contribution"
-    ].sum()
-
-    columns = st.columns(4)
-
-    columns[0].metric(
-        "Forecast orders",
-        f"{orders:,.0f}"
-    )
-
-    columns[1].metric(
-        "Forecast revenue",
-        format_currency(
-            future["forecast_revenue"].sum()
-        )
-    )
-
-    with columns[2]:
-
-        financial_metric(
-            "Forecast contribution",
-            contribution
-        )
-
-    with columns[3]:
-
-        financial_metric(
-            "Forecast margin / order",
-            contribution / orders
-            if orders > 0 else None
-        )
-
-    historical = (
-        history.groupby("date", as_index=False)
-        ["orders"].sum()
-    )
-
-    projected = (
-        future.groupby("date", as_index=False)
-        [
-            [
-                "forecast_orders",
-                "lower_orders",
-                "upper_orders"
-            ]
-        ].sum()
-    )
-
-    fig = go.Figure()
-
-    fig.add_trace(go.Scatter(
-        x=historical["date"],
-        y=historical["orders"],
-        mode="lines",
-        name="Historical orders",
-        line=dict(color=NAVY, width=2)
-    ))
-
-    fig.add_trace(go.Scatter(
-        x=projected["date"],
-        y=projected["upper_orders"],
-        mode="lines",
-        line=dict(width=0),
-        showlegend=False
-    ))
-
-    fig.add_trace(go.Scatter(
-        x=projected["date"],
-        y=projected["lower_orders"],
-        mode="lines",
-        fill="tonexty",
-        fillcolor="rgba(13,148,136,0.15)",
-        line=dict(width=0),
-        name="Empirical uncertainty scenario"
-    ))
-
-    fig.add_trace(go.Scatter(
-        x=projected["date"],
-        y=projected["forecast_orders"],
-        mode="lines",
-        name="Forecast",
-        line=dict(
-            color=TEAL,
-            width=3,
-            dash="dash"
-        )
-    ))
-
-    fig.update_layout(
-        template="plotly_white",
-        height=460,
-        xaxis_title="Date",
-        yaxis_title="Night orders",
-        legend=dict(orientation="h", y=1.12)
-    )
-
-    st.plotly_chart(
-        fig,
-        use_container_width=True
-    )
-
-    st.caption(
-        "Forecast horizon: 28 days after the historical "
-        "observation period. Shaded bounds are empirical "
-        "error-based scenarios, not calibrated prediction "
-        "intervals."
-    )
+    st.subheader("Weekly contribution outlook")
+    future=reports["daily_forecast"].copy()
+    if geography!="All cities":
+        future=future.loc[future.city.eq(geography)]
+    st.caption(f"{geography} · same forecast scope as the demand chart above.")
 
     weekly = (
         future.groupby("forecast_week", as_index=False)
@@ -225,11 +101,10 @@ def render_forecast(reports):
         use_container_width=True
     )
 
-    st.dataframe(
-        weekly.round(2),
-        hide_index=True,
-        use_container_width=True
-    )
+    with st.expander("Weekly forecast values"):
+        compact_dataframe(weekly.round(2))
+    st.download_button("Download daily forecast",future.to_csv(index=False),
+                       file_name="zippto_selected_daily_forecast.csv",mime="text/csv")
 
 
 # =========================================================
@@ -263,17 +138,12 @@ def render_model_evaluation(reports):
         use_container_width=True
     )
 
-    st.markdown("#### Selected forecasting models")
-
-    st.dataframe(
-        reports["selected_models"].round(4),
-        hide_index=True,
-        use_container_width=True
-    )
+    with st.expander("Selected forecasting models and error measures"):
+        compact_dataframe(reports["selected_models"].round(4))
 
     with st.expander("Complete model comparison"):
 
-        st.dataframe(
+        compact_dataframe(
             comparison.round(4),
             hide_index=True,
             use_container_width=True
@@ -281,7 +151,7 @@ def render_model_evaluation(reports):
 
     with st.expander("Backtesting predictions"):
 
-        st.dataframe(
+        compact_dataframe(
             reports["backtest_predictions"].round(4),
             hide_index=True,
             use_container_width=True
@@ -291,7 +161,7 @@ def render_model_evaluation(reports):
 
     with st.expander("Forecast validation checks"):
 
-        st.dataframe(
+        compact_dataframe(
             validation,
             hide_index=True,
             use_container_width=True
@@ -459,6 +329,10 @@ def render_strategy_simulator(data, reports):
             "does not reach profitability."
         )
 
+    elif abs(scenario["improvement"]) < 0.10:
+
+        st.info("Current inputs reproduce the baseline. Adjust an assumption to test a different strategy.")
+
     else:
 
         st.error(
@@ -580,11 +454,8 @@ def render_strategy_comparison(
         use_container_width=True
     )
 
-    st.dataframe(
-        comparison.drop(columns="status").round(2),
-        hide_index=True,
-        use_container_width=True
-    )
+    with st.expander("Full strategy comparison and projected metrics"):
+        compact_dataframe(comparison.drop(columns="status").round(2))
 
     st.markdown("#### Assumptions behind preset strategies")
 
@@ -640,32 +511,71 @@ def render_strategy_comparison(
 # =========================================================
 
 def render(data):
-
-    st.title("Strategy & Forecasting Lab")
-
-    st.caption(
-        "Predict future demand and evaluate alternative "
-        "operational strategies."
-    )
-
-    reports = load_forecasting_reports()
-
-    render_forecast(reports)
-
-    st.divider()
-
-    render_model_evaluation(reports)
-
-    st.divider()
-
-    render_strategy_simulator(data, reports)
-
-    st.divider()
-
-    st.button(
-        "Continue to Final Verdict →",
-        type="primary",
-        on_click=lambda: st.session_state.update(
-            navigation="Final Verdict"
-        )
-    )
+    from dashboard.presentation import kpi_row,money,number,chart,insight,next_page,RED,TEAL,BLUE,sign_colour
+    st.title("Strategy & forecast")
+    st.caption("Look forward before recommending expansion or operating changes. Predictions are conditional, not observed results.")
+    reports=load_forecasting_reports()
+    history=reports["historical_daily"].copy()
+    future=reports["daily_forecast"].copy()
+    models=reports["selected_models"].copy()
+    geography=st.selectbox("Forecast city",["All cities"]+sorted(future.city.unique()),key="forecast_primary_city")
+    if geography!="All cities":
+        history=history.loc[history.city.eq(geography)]
+        future=future.loc[future.city.eq(geography)]
+        models=models.loc[models.city.eq(geography)]
+    orders=future.forecast_orders.sum()
+    cm=future.forecast_contribution.sum()
+    kpi_row([
+        ("28-day modelled orders",f"{orders:,.0f}","23 Nov – 20 Dec 2026"),
+        ("Forecast contribution",money(cm),"Current model / cost structure",sign_colour(cm)),
+        ("Forecast margin / order",money(cm/orders if orders>0 else None),"Predicted, not observed",sign_colour(cm)),
+        ("Forecast fixed costs",money(future.forecast_fixed_cost.sum()),"28 nights"),
+    ])
+    left,right=st.columns([1.5,1])
+    with left,st.container(border=True):
+        st.subheader("Night demand forecast")
+        h=history.groupby("date",as_index=False).orders.sum()
+        f=future.groupby("date",as_index=False)[["forecast_orders","lower_orders","upper_orders"]].sum()
+        fig=go.Figure()
+        fig.add_trace(go.Scatter(x=pd.to_datetime(h.date),y=h.orders,name="Observed",mode="lines",line=dict(color=BLUE,width=2)))
+        fig.add_trace(go.Scatter(x=pd.to_datetime(f.date),y=f.upper_orders,mode="lines",line=dict(width=0),showlegend=False))
+        fig.add_trace(go.Scatter(x=pd.to_datetime(f.date),y=f.lower_orders,mode="lines",line=dict(width=0),fill="tonexty",fillcolor="rgba(8,127,118,.18)",name="Empirical bounds"))
+        fig.add_trace(go.Scatter(x=pd.to_datetime(f.date),y=f.forecast_orders,mode="lines",line=dict(color=TEAL,width=3,dash="dash"),name="Forecast"))
+        chart(fig,"forecast_primary",320,xaxis_title=None,yaxis_title="Night orders",legend=dict(orientation="h",y=1.1))
+        st.caption("Empirical residual bounds; summed city bounds are not a calibrated network prediction interval.")
+    with right,st.container(border=True):
+        st.subheader("Forecast model validation")
+        st.caption("Selected model per city · walk-forward WAPE")
+        fig=px.bar(models.sort_values("wape"),x="wape",y="city",orientation="h",text=models.sort_values("wape").wape.map(lambda x:f"{x:.2f}%"),color_discrete_sequence=[TEAL],hover_data=["model","validation_observations"])
+        fig.update_traces(textposition="outside",cliponaxis=False)
+        chart(fig,"forecast_primary_models",290,xaxis_title="WAPE (%)",yaxis_title=None,
+              xaxis=dict(range=[0,max(1,models.wape.max()*1.25)]),margin=dict(l=14,r=36,t=28,b=12))
+        st.caption("Three rolling backtests · 21 validation days per city. Lower WAPE is better.")
+    left,right=st.columns([1.35,1])
+    with left,st.container(border=True):
+        st.subheader("Four-week outlook by city")
+        summary=future.groupby("city",as_index=False).agg(orders=("forecast_orders","sum"),contribution=("forecast_contribution","sum"),fixed=("fixed_cost_per_day","first"),variable=("variable_margin_per_order","first"))
+        summary["Break-even orders/day"]=summary.apply(lambda r:int(np.ceil(r.fixed/r.variable)) if r.variable>0 else None,axis=1)
+        summary["Forecast orders"]=summary.orders.map(lambda n:f"{n:,.0f}")
+        summary["Contribution"]=summary.contribution.map(money)
+        summary["Status"]=np.where(summary.contribution<0,"Negative","Positive")
+        fig=px.bar(summary.sort_values("contribution"),x="contribution",y="city",orientation="h",
+                   color="Status",color_discrete_map={"Negative":RED,"Positive":TEAL},
+                   hover_data={"Forecast orders":True,"Break-even orders/day":True,"Status":False})
+        chart(fig,"forecast_city_cm",220,showlegend=False,xaxis_title="Projected contribution (₹)",yaxis_title=None)
+        with st.expander("Forecast totals and break-even thresholds"):
+            compact_dataframe(summary[["city","Forecast orders","Contribution","Break-even orders/day"]])
+            st.caption("Threshold uses historical variable CM per order and daily fixed costs.")
+    with right,st.container(border=True):
+        st.subheader("Baseline strategy")
+        insight("Observed cost structure","The current baseline keeps the existing fee mix, 16 enabled stores and the midnight–4 AM window. No proposed change is assumed.")
+        insight("Decision guardrail","Only actual avoidable savings and measured demand response can substantiate operational improvements.","amber")
+    forecast,model,scenario=st.tabs(["Forecast detail","Model diagnostic","Strategy simulator"])
+    with forecast:
+        render_forecast(reports,geography)
+    with model:
+        render_model_evaluation(reports)
+    with scenario:
+        st.warning("Scenario outputs are conditional modelling, not actual results or guaranteed savings.")
+        render_strategy_simulator(data,reports)
+    next_page("Continue to Executive Decision →","Final Verdict")

@@ -5,8 +5,16 @@ from dashboard.kpi_engine import DashboardFilters
 
 def render_filters(stores):
 
-    st.markdown("#### Analysis filters")
-
+    label, reset = st.columns([5,1])
+    label.markdown("#### Analysis filters")
+    def reset_filters():
+        for key, value in {
+            "filter_city":"All", "filter_hour_band":"Night", "filter_week":"All",
+            "filter_experiment":"All", "filter_store":"All", "filter_hour":"All"
+        }.items():
+            st.session_state[key]=value
+    reset.button("Reset filters", on_click=reset_filters,
+                 key="reset_analysis_filters", use_container_width=True)
     columns = st.columns(4)
 
     with columns[0]:

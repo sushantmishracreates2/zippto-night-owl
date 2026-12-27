@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import streamlit as st
+from dashboard.presentation import compact_dataframe
 import plotly.express as px
 import plotly.graph_objects as go
 
@@ -884,53 +885,57 @@ def render_store_intelligence(data, filters):
 
     ]
 
-    st.dataframe(
+    counts = stores["recommendation"].value_counts()
+    for action, count in counts.items():
+        st.markdown(f"**{count}** · {action}")
+    with st.expander("Full store recommendations and break-even evidence"):
+        compact_dataframe(
 
-        stores[display_columns]
+            stores[display_columns]
 
-        .sort_values("total_margin")
+            .sort_values("total_margin")
 
-        .round(2),
+            .round(2),
 
-        hide_index=True,
+            hide_index=True,
 
-        use_container_width=True,
+            use_container_width=True,
 
-        column_config={
+            column_config={
 
-            "city": "City",
+                "city": "City",
 
-            "store_id": "Store",
+                "store_id": "Store",
 
-            "orders_per_night": "Orders/night",
+                "orders_per_night": "Orders/night",
 
-            "break_even_orders": "Break-even orders/night",
+                "break_even_orders": "Break-even orders/night",
 
-            "required_growth_pct": "Required growth (%)",
+                "required_growth_pct": "Required growth (%)",
 
-            "margin_per_order": "Margin/order (₹)",
+                "margin_per_order": "Margin/order (₹)",
 
-            "total_margin": "Total contribution (₹)",
+                "total_margin": "Total contribution (₹)",
 
-            "profitable_nights_pct": "Profitable nights (%)",
+                "profitable_nights_pct": "Profitable nights (%)",
 
-            "recommendation": "Suggested action"
+                "recommendation": "Suggested action"
 
-        }
+            }
 
-    )
+        )
 
-    st.download_button(
+        st.download_button(
 
-        "Download store strategy report",
+            "Download store strategy report",
 
-        stores.to_csv(index=False),
+            stores.to_csv(index=False),
 
-        file_name="zippto_store_strategy.csv",
+            file_name="zippto_store_strategy.csv",
 
-        mime="text/csv"
+            mime="text/csv"
 
-    )
+        )
 
     st.caption(
 
@@ -948,399 +953,62 @@ def render_store_intelligence(data, filters):
 # =========================================================
 
 def render(data):
+    from dashboard.presentation import kpi_row, money, number, percent, insight, next_page, RED, TEAL, sign_colour
+    from dashboard.city_map import render_city_map as interactive_map
 
-    st.title("Geographic Intelligence")
-
-    st.caption(
-
-        "Identifying where Zippto is losing money "
-        "and where operational improvements could "
-        "restore financial sustainability."
-
-    )
-
-    filters = render_filters(
-        data["stores"]
-    )
-
-    df = filter_orders(
-
-        data["orders"],
-
-        filters
-
-    )
-
+    st.title("City intelligence")
+    st.caption("Investigate geographic concentration and store-level performance. Map and KPI values follow all selected filters.")
+    filters = render_filters(data["stores"])
+    df = filter_orders(data["orders"], filters)
     if df.empty:
-
-        st.warning(
-            "No orders match the selected filters."
-        )
-
+        st.info("No orders match the selected filters.")
         return
-
     cities = prepare_city_metrics(df)
-
-    kpis = calculate_kpis(
-
-        data["orders"],
-
-        data["repeat"],
-
-        filters
-
-    )
-
-    # -----------------------------------------------------
-    # HEADLINE KPIs
-    # -----------------------------------------------------
-
-    st.divider()
-
-    first = st.columns(3)
-
-    first[0].metric(
-
-        "Delivered orders",
-
-        f"{kpis['orders']:,}"
-
-    )
-
-    first[1].metric(
-
-        "Gross GMV",
-
-        format_currency(kpis["gross_gmv"])
-
-    )
-
-    first[2].metric(
-
-        "Average order value",
-
-        format_currency(kpis["aov"])
-
-    )
-
-    second = st.columns(3)
-
-    with second[0]:
-
-        financial_metric(
-
-            "Contribution margin / order",
-
-            kpis["margin_per_order"]
-
-        )
-
-    second[1].metric(
-
-        "Repeat rate",
-
-        "N/A"
-
-        if kpis["repeat_rate"] is None
-
-        else f"{kpis['repeat_rate']:.2f}%"
-
-    )
-
-    second[2].metric(
-
-        "On-time delivery",
-
-        "N/A"
-
-        if kpis["on_time_pct"] is None
-
-        else f"{kpis['on_time_pct']:.2f}%"
-
-    )
-
-    st.divider()
-
-    total_loss = cities["loss"].sum()
-
-    loss_cities = int(
-
-        (cities["total_margin"] < 0).sum()
-
-    )
-
-    best_city = cities.loc[
-
-        cities["margin_per_order"].idxmax()
-
-    ]
-
-    worst_city = cities.loc[
-
-        cities["margin_per_order"].idxmin()
-
-    ]
-
-    columns = st.columns(4)
-
-    with columns[0]:
-
-        financial_metric(
-
-            "Total contribution",
-
-            kpis["total_margin"]
-
-        )
-
-    columns[1].metric(
-
-        "Loss-making cities",
-
-        f"{loss_cities}/{len(cities)}"
-
-    )
-
-    columns[2].metric(
-
-        "Best margin / order",
-
-        best_city["city"],
-
-        format_currency(
-
-            best_city["margin_per_order"]
-
-        ),
-
-        delta_color="off"
-
-    )
-
-    columns[3].metric(
-
-        "Worst margin / order",
-
-        worst_city["city"],
-
-        format_currency(
-
-            worst_city["margin_per_order"]
-
-        ),
-
-        delta_color="off"
-
-    )
-
-    # -----------------------------------------------------
-    # GEOGRAPHICAL VISUALISATIONS
-    # -----------------------------------------------------
-
-    st.divider()
-
-    left, right = st.columns([1.1, 1])
-
-    with left:
-
-        st.subheader("Geographic loss map")
-
-        render_city_map(cities)
-
-    with right:
-
-        st.subheader("City profitability")
-
-        render_city_comparison(cities)
-
-    # -----------------------------------------------------
-    # LOSS CONCENTRATION
-    # -----------------------------------------------------
-
-    st.subheader("Are losses proportional to demand?")
-
-    left, right = st.columns(2)
-
-    with left:
-
-        render_loss_concentration(cities)
-
-    with right:
-
-        render_demand_profitability(cities)
-
-    # -----------------------------------------------------
-    # DYNAMIC BUSINESS INTERPRETATION
-    # -----------------------------------------------------
-
-    st.subheader("What does the evidence suggest?")
-
-    if total_loss > 0:
-
-        worst = cities.sort_values(
-
-            "loss",
-
-            ascending=False
-
-        ).head(2)
-
-        loss_share = worst["loss_share_pct"].sum()
-
-        order_share = worst["order_share_pct"].sum()
-
-        names = " and ".join(
-
-            worst["city"].tolist()
-
-        )
-
-        st.warning(
-
-            f"{names} account for "
-
-            f"{loss_share:.1f}% of the losses "
-
-            f"among the selected cities, while "
-
-            f"generating {order_share:.1f}% of "
-
-            f"the selected orders."
-
-        )
-
-        if len(cities) > 1:
-
-            st.write(
-
-                "The difference in regional profitability "
-                "suggests that a uniform operational "
-                "strategy may not be appropriate."
-
-            )
-
+    kpis = calculate_kpis(data["orders"], data["repeat"], filters)
+    loss = cities.loss.sum()
+    worst = cities.sort_values("loss",ascending=False).head(2)
+    concentration = 100*worst.loss.sum()/loss if loss>0 else 0
+    best = cities.loc[cities.margin_per_order.idxmax()]
+    worst_per = cities.loc[cities.margin_per_order.idxmin()]
+    kpi_row([
+       ("Loss-making cities", f"{int((cities.total_margin<0).sum())} / {len(cities)}", "Within selected scope", RED if loss>0 else TEAL),
+       ("Loss concentration",percent(concentration) if loss>0 else "N/A", " + ".join(worst.city) if loss>0 else "No negative city contribution",RED if loss>0 else TEAL),
+       ("Best margin / order",best.city,money(best.margin_per_order),sign_colour(best.margin_per_order)),
+       ("Worst margin / order",worst_per.city,money(worst_per.margin_per_order),sign_colour(worst_per.margin_per_order)),
+    ])
+    interactive_map(cities,df,data["stores"],filters)
+    if loss>0:
+        insight("Loss concentration",f'{", ".join(worst.city)} account for {concentration:.1f}% of city losses on {worst.order_share_pct.sum():.1f}% of selected orders.',"red")
     else:
-
-        st.success(
-
-            "No city has negative aggregate contribution "
-            "within the selected filters."
-
-        )
-
-    # -----------------------------------------------------
-    # CITY PERFORMANCE TABLE
-    # -----------------------------------------------------
-
-    st.subheader("Regional performance scorecard")
-
-    display_columns = [
-
-        "city",
-
-        "orders",
-
-        "gross_gmv",
-
-        "net_gmv",
-
-        "aov",
-
-        "total_margin",
-
-        "margin_per_order",
-
-        "order_share_pct",
-
-        "loss_share_pct",
-
-        "on_time_pct",
-
-        "refund_rate"
-
-    ]
-
-    st.dataframe(
-
-        cities[display_columns]
-
-        .sort_values("total_margin")
-
-        .round(2),
-
-        hide_index=True,
-
-        use_container_width=True
-
-    )
-
-    st.download_button(
-
-        "Download regional performance report",
-
-        cities[display_columns].to_csv(index=False),
-
-        file_name="zippto_regional_performance.csv",
-
-        mime="text/csv"
-
-    )
-
-    # -----------------------------------------------------
-    # STORE-LEVEL ANALYSIS
-    # -----------------------------------------------------
-
-    st.divider()
-
-    if filters.hour_band != "Day":
-
-        render_store_intelligence(
-
-            data,
-
-            filters
-
-        )
-
-    else:
-
-        st.info(
-
-            "Switch to Night or All hour bands to "
-            "investigate night-store operating economics."
-
-        )
-
-    # -----------------------------------------------------
-    # NAVIGATION
-    # -----------------------------------------------------
-
-    st.divider()
-
-    st.subheader("Next investigative question")
-
-    st.write(
-
-        "We have identified where financial losses "
-        "are concentrated. The next step is to "
-        "determine which operating costs are "
-        "responsible for those losses."
-
-    )
-
-    st.button(
-
-        "Continue to Financial Diagnosis →",
-
-        type="primary",
-
-        on_click=navigate_to_finance
-
-    )
+        insight("Selected operations","No selected city has negative aggregate contribution.")
+    regions, ledger, detail = st.tabs(["Regional comparisons","Full store-night ledger","Metrics and export"])
+    with regions:
+        left,right=st.columns(2)
+        with left,st.container(border=True):
+            st.subheader("City profitability")
+            render_city_comparison(cities)
+        with right,st.container(border=True):
+            st.subheader("Demand and loss concentration")
+            render_loss_concentration(cities)
+        with st.expander("Demand vs profitability"):
+            render_demand_profitability(cities)
+    with ledger:
+        if filters.hour_band!="Day":
+            render_store_intelligence(data,filters)
+        else:
+            st.info("Select Night or All to investigate night-store economics.")
+    with detail:
+        from dashboard.presentation import health_kpis
+        st.caption("Exact metrics for the selected city, hour band, week and experiment group.")
+        columns=["city","orders","gross_gmv","net_gmv","aov","total_margin","margin_per_order","order_share_pct","loss_share_pct","on_time_pct","refund_rate"]
+        export=cities[columns].sort_values("total_margin")
+        with st.expander("Selected-scope KPIs and regional values"):
+            health_kpis(kpis)
+            compact_dataframe(export.round(2))
+        st.download_button("Download regional performance report",export.to_csv(index=False),
+                           file_name="zippto_regional_performance.csv",mime="text/csv")
+    next_page("Continue to Unit Economics →","Financial Diagnosis")
 
 
 def navigate_to_finance():
-
-    st.session_state["navigation"] = (
-        "Financial Diagnosis"
-    )
+    st.session_state["navigation"]="Financial Diagnosis"
