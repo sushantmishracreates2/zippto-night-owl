@@ -1,23 +1,43 @@
-## Experimental Analysis — AI Assistance and Verification
+## AI Judgment and Independent Verification
 
-AI assisted in designing the customer-level experimental dataset, selecting statistical tests, implementing confidence intervals, and interpreting business outcomes.
+### Where AI Assisted
 
-### Verification
+AI was used to support:
 
-- Reconciled all 42,000 assigned customers and 29,343 delivered night orders.
-- Preserved zero-order customers to maintain intention-to-treat analysis.
-- Verified observed delivery-fee compliance for both experimental groups.
-- Checked sample allocation, geographic distribution and pre-experiment behaviour.
-- Used reproducible customer-level bootstrap resampling.
-- Applied Holm correction to the primary hypothesis tests.
-- Reconciled experiment contribution margins against the financial ledger.
+- Data exploration and ETL pipeline design.
+- SQL query development and financial modelling.
+- Experimental analysis methodology.
+- Dashboard architecture and visualisation development.
+- Forecasting model selection and backtesting design.
+- Scenario simulation and management recommendation development.
 
-### Critical Evaluation
+### How AI Outputs Were Verified
 
-The analysis distinguishes statistical significance from financial significance. Increased order frequency does not automatically justify the subsidy.
+- Data cleaning was validated through reconciliation checks, uniqueness assertions and foreign-key integrity checks.
+- Business SQL results were independently reproduced using Pandas calculations.
+- Financial results were reconciled against the complete store-night operating cost ledger.
+- Experiment assignments, treatment compliance and baseline balance were checked before interpreting treatment effects.
+- Dashboard aggregates and KPI calculations were validated against previously established analytical results.
+- Forecasting used chronological backtesting rather than random train-test splitting.
 
-Conditional repeat rates among active customers were treated as descriptive rather than causal. An additional intention-to-treat repeat analysis was conducted to avoid conditioning on post-treatment activity.
+### Where AI Was Incorrect
 
-Allocated fixed store costs were not treated as directly avoidable incremental subsidy expenses. Variable contribution margin was prioritised for evaluating the delivery-fee experiment.
+During initial data exploration, AI incorrectly reported 92,359 non-standard city-name records.
 
-The supplementary hypothesis tests are exploratory and use unadjusted p-values. Long-term customer behaviour after subsidy withdrawal remains unobserved.
+Independent inspection established that the correct raw count was 102,359. After exact duplicate removal, the corresponding count was 102,281.
+
+The discrepancy was corrected using direct dataset calculations rather than accepting the AI-generated result.
+
+### Human Judgment and Analytical Decisions
+
+AI-generated recommendations were treated as hypotheses rather than final business decisions.
+
+Particular care was taken to distinguish:
+
+- Correlation from causal treatment effects.
+- Allocated fixed costs from genuinely avoidable costs.
+- Statistical significance from commercial significance.
+- Forecasts from hypothetical management scenarios.
+- Repeated purchasing during an experiment from permanent habit formation.
+
+All final business conclusions must be supported by reproducible calculations and clearly documented assumptions.

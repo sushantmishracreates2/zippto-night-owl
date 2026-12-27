@@ -1,0 +1,11 @@
+{
+    "forecast_start": "2026-11-23",
+    "forecast_end": "2026-12-20",
+    "forecast_days": 28,
+    "forecast_orders": 14345.168280289356,
+    "forecast_revenue": 1631023.6088386392,
+    "forecast_fixed_cost": 1030400.0,
+    "forecast_contribution": -331812.3293801686,
+    "forecast_margin_per_order": -23.13059860274261,
+    "validation_checks_passed": 13
+}

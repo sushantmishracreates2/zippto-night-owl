@@ -1,0 +1,14 @@
+check,passed
+Four cities available,True
+56 historical days per city,True
+Historical city-date records are unique,True
+Historical dates are consecutive,True
+Historical night orders reconcile,True
+Historical contribution reconciles,True
+All model validation folds completed,True
+28 forecast days per city,True
+Forecast begins after historical period,True
+No negative forecast orders,True
+Forecast uncertainty bounds ordered correctly,True
+Financial forecast reconciles,True
+Daily and weekly forecast totals reconcile,True
